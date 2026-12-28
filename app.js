@@ -569,6 +569,7 @@ function renderKnit({ p }) {
   const u = unit(p), U = Unit(p), t = totals(p);
   const n = rpr(part), i = posInRepeat(part);
   const dots = n <= 24 ? `<div class="dots ${n > 12 ? 'many' : ''}" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? 'done' : k === i ? 'cur' : ''}"></i>`).join('')}</div>` : '';
+  const label = rowLabel(part, i);
   const next = n > 1 ? rowLabel(part, (i + 1) % n) : '';
   const over = part.completedRows >= part.targetRows;
   view.innerHTML = `
@@ -578,10 +579,12 @@ function renderKnit({ p }) {
     </div>
     <div class="k-main">
       <div class="rowof" aria-live="polite">${U.toUpperCase()} ${i + 1} <small>of ${n}</small></div>
-      <div class="instr">${esc(rowLabel(part, i))}</div>
+      <div class="k-scroll"><div class="k-body">
+      <div class="instr ${label.length > 60 ? 'long' : ''}">${esc(label)}</div>
       <button class="partpill" data-a="parts">${esc(part.name)} · ${over ? `${part.completedRows} of ${part.targetRows} ${u}s ✓` : `${u} ${part.completedRows + 1} of ${part.targetRows}`}</button>
       ${dots}
       ${next ? `<div class="next">Next: ${esc(next)}</div>` : ''}
+      </div></div>
     </div>
     <button class="complete" data-a="complete"><b>COMPLETE ${U.toUpperCase()}</b><span>tap anywhere here</span></button>
     <div class="stats">
@@ -596,6 +599,7 @@ function renderKnit({ p }) {
       <button class="iconbtn ${state.settings.sound ? '' : 'off'}" data-a="sound" aria-label="Sound ${state.settings.sound ? 'on' : 'off'}">${state.settings.sound ? I.bell : I.bellOff}</button>
       <button class="iconbtn" data-a="notes" aria-label="Notes">${I.note}${part.notes.trim() ? '<span style="position:absolute;margin:-22px -22px 0 0;width:9px;height:9px;border-radius:50%;background:var(--accent)"></span>' : ''}</button>
     </div>`;
+  $('.k-scroll').onscroll = updateScrollCue; updateScrollCue();
   acquireWake(); updateAwakeBadge();
   view.onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -607,6 +611,12 @@ function renderKnit({ p }) {
     if (a === 'notes') notesSheet(p, part);
   };
 }
+// Fade the bottom edge while there is more to read below it.
+function updateScrollCue() {
+  const s = $('.k-scroll'); if (!s) return;
+  s.classList.toggle('more', s.scrollHeight - s.clientHeight - s.scrollTop > 4);
+}
+window.addEventListener('resize', updateScrollCue);
 function completeRow(p) {
   const part = activePart(p); if (!part) return;
   pushHistory(p, snapshot(p, part));
